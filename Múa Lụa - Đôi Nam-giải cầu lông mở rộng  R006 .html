@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title> Giải Cầu Lông Mua Lụa Lần Thứ IV 2025 - Đôi Nam </title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.7.1/dist/chart.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Chosen Palette: Calm Harmony (Slate, Blue, Gray) -->
+    <!-- Application Structure Plan: Cấu trúc ứng dụng được chia thành 3 phần rõ ràng, theo luồng thời gian của một giải đấu: 1. Cài đặt (Nhập tên đội), 2. Kết Quả Cập Nhật Của Các Bảng Đấu, 3. Vòng Loại Trực Tiếp. Người dùng sẽ đi theo luồng tự nhiên này. Kết Quả Cập Nhật Của Các Bảng Đấu sử dụng lưới 2 cột (responsive) để hiển thị 4 bảng đấu. Mỗi bảng có khu vực nhập tỉ số và bảng xếp hạng tự động cập nhật. Vòng Loại Trực Tiếp được thiết kế theo dạng "bracket" (nhánh đấu) cổ điển, tự động lấy dữ liệu từ Kết Quả Cập Nhật Của Các Bảng Đấu. Cấu trúc này được chọn vì nó mô phỏng chính xác quy trình quản lý giải đấu, giúp người dùng dễ dàng hiểu và sử dụng. -->
+    <!-- Visualization & Content Choices: 
+        - Thông tin: Tên đội. Phương thức: 16 ô input. Tương tác: Người dùng nhập, tên được lưu vào JS state và hiển thị ở mọi nơi.
+        - Thông tin: Tỉ số trận đấu (ví dụ "21-12"). Phương thức: Ô input. Tương tác: Khi người dùng nhập xong (onchange), JS sẽ phân tích tỉ số, tính toán thắng/thua, hiệu số.
+        - Thông tin: Bảng xếp hạng. Phương thức: Bảng HTML <table>. Tương tác: Read-only, tự động cập nhật và sắp xếp lại mỗi khi một tỉ số được nhập.
+        - Thông tin: Hiệu số điểm. Phương thức: Biểu đồ cột (Chart.js) cho mỗi bảng. Tương tác: Read-only, hiển thị tổng điểm thắng của mỗi đội, tự động cập nhật.
+        - Thông tin: Nhánh đấu loại trực tiếp. Phương thức: Layout HTML/CSS (Flexbox). Tương tác: Tên đội (Nhất A, Nhì C...) tự động điền. Người dùng nhập tỉ số, đội thắng sẽ tự động được điền vào vòng tiếp theo.
+        - Lý do: Sử dụng các thành phần HTML cơ bản và tương tác JS để tự động hóa hoàn toàn quy trình tính toán, đúng như yêu cầu "tự cho ra kết quả", giúp loại bỏ sai sót thủ công. Chart.js được dùng để trực quan hóa hiệu số điểm, một yêu cầu bắt buộc của persona.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 250px;
+            max-height: 250px;
+        }
+        .match-input {
+            width: 80px;
+            text-align: center;
+        }
+        .bracket-connector {
+            position: relative;
+            width: 100%;
+            height: 50%;
+            border: 2px solid #cbd5e1;
+            border-left: none;
+        }
+        .bracket-connector::before {
+            content: '';
+            position: absolute;
+            width: 10px;
+            height: 2px;
+            background: #cbd5e1;
+            left: -10px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+        .bracket-connector-top {
+            border-top-right-radius: 8px;
+            border-bottom: none;
+        }
+        .bracket-connector-bottom {
+            border-bottom-right-radius: 8px;
+            height: 50%;
+            top: -50%;
+        }
+    </style>
+</head>
+<body class="text-slate-800">
+
+    <div class="container max-w-7xl mx-auto p-4 md:p-8">
+       <div class="flex items-center justify-center mb-8">
+            
+            <!-- 
+                THAY ĐỔI LOGO CỦA BẠN TẠI ĐÂY:
+                Thay thế đường link trong "src" bằng URL đến logo của bạn.
+                Logo nên có kích thước vuông (ví dụ: 48x48 pixel).
+            -->
+            <img 
+                src="C:\Users\minh.tuan\Documents\\Múa lụa 2.jpg" 
+                alt="Logo" 
+                class="w-20 h-20 md:w-20 md:h-20 mr-8 rounded"
+            >
+
+            <h1 class="text-3xl md:text-4xl font-bold text-blue-700">
+                Giải Cầu Lông Mua Lụa Lần Thứ IV 2025 - Đôi Nam
+            </h1>
+        </div>
+
+        <!-- Navigation -->
+        <nav class="bg-white rounded-lg shadow-md p-4 mb-8 flex justify-center gap-4 md:gap-8 sticky top-4 z-10">
+            <a href="#section-setup" class="text-lg font-semibold text-slate-600 hover:text-blue-700">1. Cài Đặt Đội</a>
+            <a href="#section-group" class="text-lg font-semibold text-slate-600 hover:text-blue-700">2. Kết Quả Cập Nhật Của Các Bảng Đấu </a>
+            <a href="#section-knockout" class="text-lg font-semibold text-slate-600 hover:text-blue-700">3. Vòng Loại Trực Tiếp</a>
+        </nav>
+
+        <!-- Section 1: Cài Đặt -->
+        <section id="section-setup" class="bg-white rounded-lg shadow-md p-6 mb-8 scroll-mt-24">
+            <h2 class="text-2xl font-bold text-blue-700 mb-6">1. Tên Đội Tham Gia Giải </h2>
+            <p class="text-slate-600 mb-6">Nhập tên cho 16 đội tham gia. Tên sẽ tự động cập nhật trong toàn bộ giải đấu.</p>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-x-8 gap-y-4">
+                <!-- Bảng A -->
+                <div class="space-y-3">
+                    <h3 class="text-lg font-semibold text-slate-700 border-b pb-2">Bảng A</h3>
+                    <div class="flex flex-col">
+                        <label for="team-A1" class="text-sm font-medium text-slate-500">Đội A1</label>
+                        <input type="text" id="team-A1" data-team-key="A1" class="team-name-input border-gray-300 rounded shadow-sm mt-1 p-2" value=" Tên Đội ">
+                    </div>
+                    <div class="flex flex-col">
+                        <label for="team-A2" class="text-sm font-medium text-slate-500">Đội A2</label>
+                        <input type="text" id="team-A2" data-team-key="A2" class="team-name-input border-gray-300 rounded shadow-sm mt-1 p-2" value=" Tên Đội ">
+                    </div>
+                    <div class="flex flex-col">
+                        <label for="team-A3" class="text-sm font-medium text-slate-500">Đội A3</label>
+                        <input type="text" id="team-A3" data-team-key="A3" class="team-name-input border-gray-300 rounded shadow-sm mt-1 p-2" value=" Tên Đội ">
+                    </div>
+                    <div class="flex flex-col">
+                        <label for="team-A4" class="text-sm font-medium text-slate-500">Đội A4</label>
+                        <input type="text" id="team-A4" data-team-key="A4" class="team-name-input border-gray-300 rounded shadow-sm mt-1 p-2" value=" Tên Đội ">
+                    </div>
+                </div>
+                <!-- Bảng B -->
+                <div class="space-y-3">
+                    <h3 class="text-lg font-semibold text-slate-700 border-b pb-2">Bảng B</h3>
+                    <div class="flex flex-col">
+                        <label for="team-B1" class="text-sm font-medium text-slate-500">Đội B1</label>
+                        <input type="text" id="team-B1" data-team-key="B1" class="team-name-input border-gray-300 rounded shadow-sm mt-1 p-2" value=" Tên Đội ">
+                    </div>
+                    <div class="flex flex-col">
+                        <label for="team-B2" class="text-sm font-medium text-slate-500">Đội B2</label>
+                        <input type="text" id="team-B2" data-team-key="B2" class="team-name-input border-gray-300 rounded shadow-sm mt-1 p-2" value=" Tên Đội ">
+                    </div>
+                    <div class="flex flex-col">
+                        <label for="team-B3" class="text-sm font-medium text-slate-500">Đội B3</label>
+                        <input type="text" id="team-B3" data-team-key="B3" class="team-name-input border-gray-300 rounded shadow-sm mt-1 p-2" value=" Tên Đội ">
+                    </div>
+                    <div class="flex flex-col">
+                        <label for="team-B4" class="text-sm font-medium text-slate-500">Đội B4</label>
+                        <input type="text" id="team-B4" data-team-key="B4" class="team-name-input border-gray-300 rounded shadow-sm mt-1 p-2" value=" Tên Đội ">
+                    </div>
+                </div>
+                <!-- Bảng C -->
+                <div class="space-y-3">
+                    <h3 class="text-lg font-semibold text-slate-700 border-b pb-2">Bảng C</h3>
+                    <div class="flex flex-col">
+                        <label for="team-C1" class="text-sm font-medium text-slate-500">Đội C1</label>
+                        <input type="text" id="team-C1" data-team-key="C1" class="team-name-input border-gray-300 rounded shadow-sm mt-1 p-2" value=" Tên Đội ">
+                    </div>
+                    <div class="flex flex-col">
+                        <label for="team-C2" class="text-sm font-medium text-slate-500">Đội C2</label>
+                        <input type="text" id="team-C2" data-team-key="C2" class="team-name-input border-gray-300 rounded shadow-sm mt-1 p-2" value=" Tên Đội ">
+                    </div>
+                    <div class="flex flex-col">
+                        <label for="team-C3" class="text-sm font-medium text-slate-500">Đội C3</label>
+                        <input type="text" id="team-C3" data-team-key="C3" class="team-name-input border-gray-300 rounded shadow-sm mt-1 p-2" value=" Tên Đội ">
+                    </div>
+                    <div class="flex flex-col">
+                        <label for="team-C4" class="text-sm font-medium text-slate-500">Đội C4</label>
+                        <input type="text" id="team-C4" data-team-key="C4" class="team-name-input border-gray-300 rounded shadow-sm mt-1 p-2" value=" Tên Đội ">
+                    </div>
+                </div>
+                <!-- Bảng D -->
+                <div class="space-y-3">
+                    <h3 class="text-lg font-semibold text-slate-700 border-b pb-2">Bảng D</h3>
+                    <div class="flex flex-col">
+                        <label for="team-D1" class="text-sm font-medium text-slate-500">Đội D1</label>
+                        <input type="text" id="team-D1" data-team-key="D1" class="team-name-input border-gray-300 rounded shadow-sm mt-1 p-2" value=" Tên Đội ">
+                    </div>
+                    <div class="flex flex-col">
+                        <label for="team-D2" class="text-sm font-medium text-slate-500">Đội D2</label>
+                        <input type="text" id="team-D2" data-team-key="D2" class="team-name-input border-gray-300 rounded shadow-sm mt-1 p-2" value=" Tên Đội ">
+                    </div>
+                    <div class="flex flex-col">
+                        <label for="team-D3" class="text-sm font-medium text-slate-500">Đội D3</label>
+                        <input type="text" id="team-D3" data-team-key="D3" class="team-name-input border-gray-300 rounded shadow-sm mt-1 p-2" value=" Tên Đội ">
+                    </div>
+                    <div class="flex flex-col">
+                        <label for="team-D4" class="text-sm font-medium text-slate-500">Đội D4</label>
+                        <input type="text" id="team-D4" data-team-key="D4" class="team-name-input border-gray-300 rounded shadow-sm mt-1 p-2" value=" Tên Đội ">
+                    </div>
+                </div>
+            </div>
+            <button id="update-names-btn" class="mt-6 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded shadow-lg transition duration-200">
+                Cập Nhật Tên Đội
+            </button>
+            <button id="reset-tournament-btn" class="mt-6 ml-4 bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded shadow-lg transition duration-200">
+                Reset Giải Đấu
+            </button>
+        </section>
+
+        <!-- Section 2: Kết Quả Cập Nhật Của Các Bảng Đấu  -->
+        <section id="section-group" class="mb-8 scroll-mt-24">
+            <h2 class="text-2xl font-bold text-blue-700 mb-6">2. Kết Quả Cập Nhật Của Các Bảng Đấu </h2>
+            <p class="text-slate-600 mb-6">Nhập tỉ số cho các trận đấu. Bảng xếp hạng sẽ tự động cập nhật. Ví dụ: nhập "21-15".</p>
+            <div id="group-stage-container" class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <!-- Các bảng đấu sẽ được JS chèn vào đây -->
+            </div>
+        </section>
+
+        <!-- Section 3: Vòng Loại Trực Tiếp -->
+        <section id="section-knockout" class="mb-8 scroll-mt-24">
+            <h2 class="text-2xl font-bold text-blue-700 mb-6">3. Vòng Loại Trực Tiếp</h2>
+            <p class="text-slate-600 mb-6">Các đội Nhất/Nhì bảng sẽ tự động được điền vào. Nhập tỉ số để xác định đội thắng và đi tiếp.</p>
+            
+            <div class="bg-white rounded-lg shadow-md p-6 overflow-x-auto">
+                <div class="flex flex-col md:flex-row md:justify-between min-w-[1000px]">
+                    
+                    <!-- Vòng Tứ Kết -->
+                    <div class="flex flex-col justify-around space-y-8 md:space-y-0 w-full md:w-1/4">
+                        <h3 class="text-xl font-semibold text-center text-slate-700 mb-4">Tứ Kết</h3>
+                        <!-- Tứ Kết 1 -->
+                        <div class="border rounded-lg p-4 shadow-sm bg-slate-50">
+                            <h4 class="text-sm font-medium text-slate-500 mb-2">Tứ Kết 1</h4>
+                            <div id="ko-team-QF1-p1" class="font-semibold text-slate-800">Nhất Bảng A</div>
+                            <div class="my-2 text-center text-sm text-slate-400">vs</div>
+                            <div id="ko-team-QF1-p2" class="font-semibold text-slate-800">Nhì Bảng C</div>
+                            <input type="text" id="ko-score-QF1" class="knockout-score-input mt-3 p-2 w-full border-gray-300 rounded shadow-sm" placeholder="Tỉ số (21-12)">
+                        </div>
+                        <!-- Tứ Kết 2 -->
+                        <div class="border rounded-lg p-4 shadow-sm bg-slate-50">
+                            <h4 class="text-sm font-medium text-slate-500 mb-2">Tứ Kết 2</h4>
+                            <div id="ko-team-QF2-p1" class="font-semibold text-slate-800">Nhất Bảng C</div>
+                            <div class="my-2 text-center text-sm text-slate-400">vs</div>
+                            <div id="ko-team-QF2-p2" class="font-semibold text-slate-800">Nhì Bảng A</div>
+                            <input type="text" id="ko-score-QF2" class="knockout-score-input mt-3 p-2 w-full border-gray-300 rounded shadow-sm" placeholder="Tỉ số (21-12)">
+                        </div>
+                        <!-- Tứ Kết 3 -->
+                        <div class="border rounded-lg p-4 shadow-sm bg-slate-50">
+                            <h4 class="text-sm font-medium text-slate-500 mb-2">Tứ Kết 3</h4>
+                            <div id="ko-team-QF3-p1" class="font-semibold text-slate-800">Nhất Bảng B</div>
+                            <div class="my-2 text-center text-sm text-slate-400">vs</div>
+                            <div id="ko-team-QF3-p2" class="font-semibold text-slate-800">Nhì Bảng D</div>
+                            <input type="text" id="ko-score-QF3" class="knockout-score-input mt-3 p-2 w-full border-gray-300 rounded shadow-sm" placeholder="Tỉ số (21-12)">
+                        </div>
+                        <!-- Tứ Kết 4 -->
+                        <div class="border rounded-lg p-4 shadow-sm bg-slate-50">
+                            <h4 class="text-sm font-medium text-slate-500 mb-2">Tứ Kết 4</h4>
+                            <div id="ko-team-QF4-p1" class="font-semibold text-slate-800">Nhất Bảng D</div>
+                            <div class="my-2 text-center text-sm text-slate-400">vs</div>
+                            <div id="ko-team-QF4-p2" class="font-semibold text-slate-800">Nhì Bảng B</div>
+                            <input type="text" id="ko-score-QF4" class="knockout-score-input mt-3 p-2 w-full border-gray-300 rounded shadow-sm" placeholder="Tỉ số (21-12)">
+                        </div>
+                    </div>
+
+                    <!-- Connectors QF -> SF -->
+                    <div class="hidden md:flex flex-col justify-around w-1/12">
+                        <div class="flex flex-col h-1/2">
+                            <div class="bracket-connector bracket-connector-top"></div>
+                            <div class="bracket-connector bracket-connector-bottom"></div>
+                        </div>
+                         <div class="flex flex-col h-1/2">
+                            <div class="bracket-connector bracket-connector-top"></div>
+                            <div class="bracket-connector bracket-connector-bottom"></div>
+                        </div>
+                    </div>
+
+                    <!-- Vòng Bán Kết -->
+                    <div class="flex flex-col justify-around space-y-8 md:space-y-0 w-full md:w-1/4 mt-8 md:mt-0">
+                        <h3 class="text-xl font-semibold text-center text-slate-700 mb-4">Bán Kết</h3>
+                        <!-- Bán Kết 1 -->
+                        <div class="border rounded-lg p-4 shadow-sm bg-slate-50 h-[210px] flex flex-col justify-center">
+                            <h4 class="text-sm font-medium text-slate-500 mb-2">Bán Kết 1</h4>
+                            <div id="ko-team-SF1-p1" class="font-semibold text-slate-800">Thắng Tứ Kết 1</div>
+                            <div class="my-2 text-center text-sm text-slate-400">vs</div>
+                            <div id="ko-team-SF1-p2" class="font-semibold text-slate-800">Thắng Tứ Kết 3</div>
+                            <input type="text" id="ko-score-SF1" class="knockout-score-input mt-3 p-2 w-full border-gray-300 rounded shadow-sm" placeholder="Tỉ số (21-12)">
+                        </div>
+                        <!-- Bán Kết 2 -->
+                        <div class="border rounded-lg p-4 shadow-sm bg-slate-50 h-[210px] flex flex-col justify-center">
+                            <h4 class="text-sm font-medium text-slate-500 mb-2">Bán Kết 2</h4>
+                            <div id="ko-team-SF2-p1" class="font-semibold text-slate-800">Thắng Tứ Kết 2</div>
+                            <div class="my-2 text-center text-sm text-slate-400">vs</div>
+                            <div id="ko-team-SF2-p2" class="font-semibold text-slate-800">Thắng Tứ Kết 4</div>
+                            <input type="text" id="ko-score-SF2" class="knockout-score-input mt-3 p-2 w-full border-gray-300 rounded shadow-sm" placeholder="Tỉ số (21-12)">
+                        </div>
+                    </div>
+
+                    <!-- Connectors SF -> F -->
+                    <div class="hidden md:flex flex-col justify-center w-1/12">
+                        <div class="flex flex-col h-1/2">
+                            <div class="bracket-connector bracket-connector-top"></div>
+                            <div class="bracket-connector bracket-connector-bottom"></div>
+                        </div>
+                    </div>
+
+                    <!-- Vòng Chung Kết -->
+                    <div class="flex flex-col justify-center space-y-8 md:space-y-0 w-full md:w-1/4 mt-8 md:mt-0">
+                        <h3 class="text-xl font-semibold text-center text-slate-700 mb-4">Chung Kết</h3>
+                        <!-- Chung Kết -->
+                        <div class="border rounded-lg p-4 shadow-sm bg-slate-50 h-[210px] flex flex-col justify-center">
+                            <h4 class="text-sm font-medium text-slate-500 mb-2">Chung Kết</h4>
+                            <div id="ko-team-F-p1" class="font-semibold text-slate-800">Thắng Bán Kết 1</div>
+                            <div class="my-2 text-center text-sm text-slate-400">vs</div>
+                            <div id="ko-team-F-p2" class="font-semibold text-slate-800">Thắng Bán Kết 2</div>
+                            <input type="text" id="ko-score-F" class="knockout-score-input mt-3 p-2 w-full border-gray-300 rounded shadow-sm" placeholder="Tỉ số (21-12)">
+                        </div>
+                    </div>
+
+                    <!-- Connectors F -> Champion -->
+                    <div class="hidden md:flex flex-col justify-center w-1/12">
+                         <div class="flex flex-col h-1/4">
+                            <div class="bracket-connector bracket-connector-top" style="height: 100%; border-bottom: none;"></div>
+                        </div>
+                    </div>
+
+                    <!-- Vô Địch -->
+                    <div class="flex flex-col justify-center w-full md:w-1/4 mt-8 md:mt-0">
+                        <h3 class="text-xl font-semibold text-center text-slate-700 mb-4">Nhà Vô Địch</h3>
+                        <div class="border-4 border-amber-400 bg-amber-50 rounded-lg p-6 shadow-xl text-center h-[210px] flex flex-col justify-center">
+                            <span class="text-2xl font-bold text-amber-600" id="champion-name">
+                                🏆
+                                <br>
+                                (Chưa xác định)
+                            </span>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- Modal xác nhận Reset -->
+    <div id="reset-modal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full flex items-center justify-center z-50" style="display: none;">
+        <div class="relative mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
+            <div class="mt-3 text-center">
+                <h3 class="text-lg leading-6 font-medium text-gray-900">Xác nhận Reset</h3>
+                <div class="mt-2 px-7 py-3">
+                    <p class="text-sm text-gray-500">
+                        Bạn có chắc chắn muốn reset toàn bộ giải đấu không? Tất cả tên đội và tỉ số đã nhập sẽ bị xóa vĩnh viễn.
+                    </p>
+                </div>
+                <div class="items-center px-4 py-3 gap-4 flex justify-center">
+                    <button id="confirm-reset-btn" class="px-4 py-2 bg-red-600 text-white text-base font-medium rounded-md w-auto shadow-sm hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500">
+                        Đồng ý Reset
+                    </button>
+                    <button id="cancel-reset-btn" class="px-4 py-2 bg-gray-200 text-gray-800 text-base font-medium rounded-md w-auto shadow-sm hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-gray-400">
+                        Hủy
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            
+            let tournament;
+            const STORAGE_KEY = 'badmintonTournamentState';
+
+            const GROUPS = ['A', 'B', 'C', 'D'];
+            const TEAMS_PER_GROUP = 4;
+
+            function initializeTournament() {
+                const savedState = localStorage.getItem(STORAGE_KEY);
+                
+                if (savedState) {
+                    // Tải trạng thái từ localStorage
+                    tournament = JSON.parse(savedState);
+                    tournament.charts = {}; // Khởi tạo lại charts
+                    
+                    // Đồng bộ giá trị input tên đội từ dữ liệu đã tải
+                    Object.keys(tournament.teams).forEach(teamKey => {
+                        const input = document.getElementById(`team-${teamKey}`);
+                        if (input) {
+                            input.value = tournament.teams[teamKey];
+                        }
+                    });
+
+                } else {
+                    // Khởi tạo giải đấu mới nếu không có gì được lưu
+                    tournament = {
+                        teams: {},
+                        groupStage: {},
+                        knockout: {
+                            "QF1": { p1: "A_1", p2: "C_2", score: "", winner: null },
+                            "QF2": { p1: "C_1", p2: "A_2", score: "", winner: null },
+                            "QF3": { p1: "B_1", p2: "D_2", score: "", winner: null },
+                            "QF4": { p1: "D_1", p2: "B_2", score: "", winner: null },
+                            "SF1": { p1: "QF1", p2: "QF3", score: "", winner: null },
+                            "SF2": { p1: "QF2", p2: "QF4", score: "", winner: null },
+                            "F":   { p1: "SF1", p2: "SF2", score: "", winner: null },
+                            "Champion": { name: "🏆<br>(Chưa xác định)", key: null }
+                        },
+                        charts: {}
+                    };
+
+                    GROUPS.forEach(group => {
+                        tournament.groupStage[group] = {
+                            matches: [],
+                            ranking: []
+                        };
+                        tournament.charts[group] = null;
+
+                        let teamKeys = [];
+                        for (let i = 1; i <= TEAMS_PER_GROUP; i++) {
+                            let teamKey = `${group}${i}`;
+                            teamKeys.push(teamKey);
+                            tournament.teams[teamKey] = document.getElementById(`team-${teamKey}`).value;
+                            tournament.groupStage[group].ranking.push({
+                                key: teamKey,
+                                played: 0,
+                                wins: 0,
+                                losses: 0,
+                                pointsFor: 0,
+                                pointsAgainst: 0,
+                                pointDiff: 0
+                            });
+                        }
+                        
+                        for (let i = 0; i < TEAMS_PER_GROUP; i++) {
+                            for (let j = i + 1; j < TEAMS_PER_GROUP; j++) {
+                                tournament.groupStage[group].matches.push({
+                                    p1: teamKeys[i],
+                                    p2: teamKeys[j],
+                                    score: "",
+                                    winner: null,
+                                    p1_pts: 0,
+                                    p2_pts: 0
+                                });
+                            }
+                        }
+                    });
+                    
+                    saveTournamentState(); // Lưu trạng thái khởi tạo
+                }
+
+                renderGroupStageUI();
+                addEventListeners();
+                updateAllTeamNameDisplays();
+                // updateKnockoutUI(); // Đã được gọi bên trong updateAllTeamNameDisplays
+            }
+            
+            function saveTournamentState() {
+                if (tournament) {
+                    // Không lưu các đối tượng chart, chỉ lưu dữ liệu
+                    const stateToSave = { ...tournament, charts: {} };
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(stateToSave));
+                }
+            }
+
+            function renderGroupStageUI() {
+                const container = document.getElementById('group-stage-container');
+                container.innerHTML = ''; 
+                
+                GROUPS.forEach(group => {
+                    const groupData = tournament.groupStage[group];
+                    
+                    let matchesHtml = groupData.matches.map(match => `
+                        <div class="flex items-center justify-between space-x-2 py-2 border-b border-slate-200">
+                            <span class="team-name-display font-medium text-right w-2/5" data-team-key="${match.p1}">${tournament.teams[match.p1]}</span>
+                            <input type="text" 
+                                class="group-score-input match-input border-gray-300 rounded shadow-sm p-2" 
+                                placeholder="21-12" 
+                                data-group="${group}" 
+                                data-match-key="${match.p1}_${match.p2}"
+                                value="${match.score}">
+                            <span class="team-name-display font-medium text-left w-2/5" data-team-key="${match.p2}">${tournament.teams[match.p2]}</span>
+                        </div>
+                    `).join('');
+
+                    let rankingHtml = `
+                        <table class="w-full text-left mt-4 text-sm">
+                            <thead class="bg-slate-100 text-slate-600">
+                                <tr>
+                                    <th class="p-2 rounded-tl-lg">Hạng</th>
+                                    <th class="p-2">Đội</th>
+                                    <th class="p-2 text-center">Tr</th>
+                                    <th class="p-2 text-center">T</th>
+                                    <th class="p-2 text-center">B</th>
+                                    <th class="p-2 text-center rounded-tr-lg">HS</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ranking-body-${group}">
+                                ${getRankingTableBody(group)}
+                            </tbody>
+                        </table>
+                    `;
+                    
+                    const groupCard = document.createElement('div');
+                    groupCard.className = "bg-white rounded-lg shadow-md p-6";
+                    groupCard.innerHTML = `
+                        <h3 class="text-2xl font-bold text-blue-700 mb-4">Bảng ${group}</h3>
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            <div>
+                                <h4 class="text-lg font-semibold text-slate-700 mb-3">Lịch thi đấu & Tỉ số</h4>
+                                <div class="space-y-2">${matchesHtml}</div>
+                            </div>
+                            <div>
+                                <h4 class="text-lg font-semibold text-slate-700 mb-3">Bảng xếp hạng</h4>
+                                ${rankingHtml}
+                            </div>
+                        </div>
+                        <div class="mt-6">
+                            <h4 class="text-lg font-semibold text-slate-700 mb-3">Biểu đồ Tổng điểm thắng</h4>
+                            <div class="chart-container">
+                                <canvas id="chart-${group}"></canvas>
+                            </div>
+                        </div>
+                    `;
+                    container.appendChild(groupCard);
+                    renderGroupChart(group);
+                });
+            }
+
+            function getRankingTableBody(group) {
+                return tournament.groupStage[group].ranking.map((team, index) => `
+                    <tr class="border-b border-slate-100 last:border-b-0 ${index === 0 ? 'bg-blue-50' : ''} ${index === 1 ? 'bg-slate-50' : ''}">
+                        <td class="p-2 font-semibold text-center">${index + 1}</td>
+                        <td class="p-2 font-semibold team-name-display" data-team-key="${team.key}">${tournament.teams[team.key]}</td>
+                        <td class="p-2 text-center">${team.played}</td>
+                        <td class="p-2 text-center text-green-600 font-semibold">${team.wins}</td>
+                        <td class="p-2 text-center text-red-600">${team.losses}</td>
+                        <td class="p-2 text-center font-semibold">${team.pointDiff > 0 ? '+' : ''}${team.pointDiff}</td>
+                    </tr>
+                `).join('');
+            }
+
+            function addEventListeners() {
+                document.getElementById('update-names-btn').addEventListener('click', updateTeamNames);
+                
+                document.querySelectorAll('.team-name-input').forEach(input => {
+                    input.addEventListener('change', updateTeamNames);
+                });
+
+                document.querySelectorAll('.group-score-input').forEach(input => {
+                    input.addEventListener('change', handleGroupScoreChange);
+                });
+                
+                document.querySelectorAll('.knockout-score-input').forEach(input => {
+                    input.addEventListener('change', handleKnockoutScoreChange);
+                });
+
+                // Xử lý nút Reset
+                const resetModal = document.getElementById('reset-modal');
+                const resetBtn = document.getElementById('reset-tournament-btn');
+                const confirmResetBtn = document.getElementById('confirm-reset-btn');
+                const cancelResetBtn = document.getElementById('cancel-reset-btn');
+
+                resetBtn.addEventListener('click', () => {
+                    resetModal.style.display = 'flex';
+                });
+
+                cancelResetBtn.addEventListener('click', () => {
+                    resetModal.style.display = 'none';
+                });
+
+                confirmResetBtn.addEventListener('click', () => {
+                    localStorage.removeItem(STORAGE_KEY);
+                    location.reload();
+                });
+            }
+            
+            function updateTeamNames() {
+                let hasChanged = false;
+                document.querySelectorAll('.team-name-input').forEach(input => {
+                    const key = input.dataset.teamKey;
+                    const newName = input.value || `Đội ${key}`;
+                    if (tournament.teams[key] !== newName) {
+                        tournament.teams[key] = newName;
+                        hasChanged = true;
+                    }
+                });
+                
+                if (hasChanged) {
+                    updateAllTeamNameDisplays();
+                    saveTournamentState(); // Lưu thay đổi
+                }
+            }
+
+            function updateAllTeamNameDisplays() {
+                document.querySelectorAll('.team-name-display').forEach(span => {
+                    const key = span.dataset.teamKey;
+                    if (key && tournament.teams[key]) {
+                        span.textContent = tournament.teams[key];
+                    }
+                });
+                // Cập nhật cả biểu đồ và nhánh đấu loại trực tiếp
+                updateAllGroupCharts();
+                updateKnockoutUI();
+            }
+
+            function handleGroupScoreChange(event) {
+                const input = event.target;
+                const group = input.dataset.group;
+                const matchKey = input.dataset.matchKey;
+                const scoreString = input.value;
+                
+                const [p1Key, p2Key] = matchKey.split('_');
+                const match = tournament.groupStage[group].matches.find(m => m.p1 === p1Key && m.p2 === p2Key);
+                
+                if (match) {
+                    const { p1_pts, p2_pts, winner } = parseScore(scoreString);
+                    match.score = scoreString;
+                    match.p1_pts = p1_pts;
+                    match.p2_pts = p2_pts;
+                    match.winner = winner;
+                }
+                
+                calculateGroupRankings(group);
+                // saveTournamentState() sẽ được gọi bên trong calculateGroupRankings
+            }
+            
+            function parseScore(scoreString) {
+                if (!scoreString || !scoreString.includes('-')) {
+                    return { p1_pts: 0, p2_pts: 0, winner: null };
+                }
+                
+                const parts = scoreString.split('-').map(s => parseInt(s.trim()));
+                if (parts.length !== 2 || isNaN(parts[0]) || isNaN(parts[1])) {
+                    return { p1_pts: 0, p2_pts: 0, winner: null };
+                }
+                
+                const [p1_pts, p2_pts] = parts;
+                const winner = p1_pts > p2_pts ? 1 : (p2_pts > p1_pts ? 2 : null);
+                return { p1_pts, p2_pts, winner };
+            }
+            
+            function calculateGroupRankings(group) {
+                const groupData = tournament.groupStage[group];
+                
+                groupData.ranking.forEach(team => {
+                    team.played = 0;
+                    team.wins = 0;
+                    team.losses = 0;
+                    team.pointsFor = 0;
+                    team.pointsAgainst = 0;
+                    team.pointDiff = 0;
+                });
+                
+                groupData.matches.forEach(match => {
+                    if (match.winner === null) return;
+                    
+                    const team1 = groupData.ranking.find(t => t.key === match.p1);
+                    const team2 = groupData.ranking.find(t => t.key === match.p2);
+                    
+                    team1.played++;
+                    team2.played++;
+                    
+                    team1.pointsFor += match.p1_pts;
+                    team1.pointsAgainst += match.p2_pts;
+                    team1.pointDiff = team1.pointsFor - team1.pointsAgainst;
+                    
+                    team2.pointsFor += match.p2_pts;
+                    team2.pointsAgainst += match.p1_pts;
+                    team2.pointDiff = team2.pointsFor - team2.pointsAgainst;
+                    
+                    if (match.winner === 1) {
+                        team1.wins++;
+                        team2.losses++;
+                    } else if (match.winner === 2) {
+                        team1.losses++;
+                        team2.wins++;
+                    }
+                });
+                
+                groupData.ranking.sort((a, b) => {
+                    if (a.wins !== b.wins) {
+                        return b.wins - a.wins;
+                    }
+                    
+                    if (a.pointDiff !== b.pointDiff) {
+                        return b.pointDiff - a.pointDiff;
+                    }
+                    
+                    if (a.pointsFor !== b.pointsFor) {
+                        return b.pointsFor - a.pointsFor;
+                    }
+
+                    return 0;
+                });
+                
+                document.getElementById(`ranking-body-${group}`).innerHTML = getRankingTableBody(group);
+                
+                renderGroupChart(group);
+                updateKnockoutUI();
+                saveTournamentState(); // Lưu sau khi tính toán lại
+            }
+            
+            function renderGroupChart(group) {
+                const ctx = document.getElementById(`chart-${group}`).getContext('2d');
+                const ranking = tournament.groupStage[group].ranking;
+                
+                const labels = ranking.map(t => tournament.teams[t.key]);
+                const data = ranking.map(t => t.pointsFor);
+                
+                if (tournament.charts[group]) {
+                    tournament.charts[group].destroy();
+                }
+                
+                tournament.charts[group] = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Tổng điểm thắng',
+                            data: data,
+                            backgroundColor: [
+                                'rgba(59, 130, 246, 0.6)',
+                                'rgba(34, 197, 94, 0.6)',
+                                'rgba(239, 68, 68, 0.6)',
+                                'rgba(245, 158, 11, 0.6)'
+                            ],
+                            borderColor: [
+                                'rgba(59, 130, 246, 1)',
+                                'rgba(34, 197, 94, 1)',
+                                'rgba(239, 68, 68, 1)',
+                                'rgba(245, 158, 11, 1)'
+                            ],
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true
+                            },
+                            x: {
+                                ticks: {
+                                    callback: function(value, index, values) {
+                                        const label = this.getLabelForValue(value);
+                                        return label.length > 10 ? label.substring(0, 10) + '...' : label;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+            
+            function updateAllGroupCharts() {
+                GROUPS.forEach(group => renderGroupChart(group));
+            }
+
+            function handleKnockoutScoreChange(event) {
+                const input = event.target;
+                const matchKey = input.id.replace('ko-score-', '');
+                const scoreString = input.value;
+                
+                const match = tournament.knockout[matchKey];
+                if (!match) return;
+                
+                const { winner } = parseScore(scoreString);
+                match.score = scoreString;
+                match.winner = winner;
+                
+                updateKnockoutUI();
+                saveTournamentState(); // Lưu thay đổi
+            }
+            
+            function getTeamFromGroupRanking(groupRank) {
+                const [group, rank] = groupRank.split('_');
+                const ranking = tournament.groupStage[group].ranking;
+                const team = ranking[parseInt(rank) - 1];
+                return team ? { key: team.key, name: tournament.teams[team.key] } : { key: null, name: `Chưa XĐ (${groupRank})` };
+            }
+            
+            function getKnockoutWinner(matchKey) {
+                const match = tournament.knockout[matchKey];
+                if (match.winner === null) {
+                    return { key: null, name: `Thắng ${matchKey}` };
+                }
+                
+                const p1 = getKnockoutTeam(match.p1, matchKey);
+                const p2 = getKnockoutTeam(match.p2, matchKey);
+                
+                return match.winner === 1 ? p1 : p2;
+            }
+
+            function getKnockoutTeam(key, currentMatch) {
+                if (key.includes('_')) {
+                    return getTeamFromGroupRanking(key);
+                }
+                
+                if (key.startsWith('QF') || key.startsWith('SF')) {
+                    return getKnockoutWinner(key);
+                }
+                
+                return { key: null, name: 'Chưa XĐ' };
+            }
+
+            function updateKnockoutUI() {
+                ['QF1', 'QF2', 'QF3', 'QF4', 'SF1', 'SF2', 'F'].forEach(matchKey => {
+                    const match = tournament.knockout[matchKey];
+                    
+                    const p1 = getKnockoutTeam(match.p1, matchKey);
+                    const p2 = getKnockoutTeam(match.p2, matchKey);
+                    
+                    document.getElementById(`ko-team-${matchKey}-p1`).textContent = p1.name;
+                    document.getElementById(`ko-team-${matchKey}-p2`).textContent = p2.name;
+                });
+                
+                const final = tournament.knockout['F'];
+                if (final.winner !== null) {
+                    const champion = getKnockoutWinner('F');
+                    tournament.knockout.Champion = champion;
+                    document.getElementById('champion-name').innerHTML = `🏆<br>${champion.name}`;
+                } else {
+                    document.getElementById('champion-name').innerHTML = '🏆<br>(Chưa xác định)';
+                }
+            }
+            
+            initializeTournament();
+        });
+    </script>
+</body>
+</html>
